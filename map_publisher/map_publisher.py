@@ -25,15 +25,21 @@ class MapPublisher(Node):
         self.path = ''
         self.yaml_file = ''
         self.pgm_file = ''
+
         self.path_name_spliser() 
 
         #with open(self.get_parameter('path').get_parameter_value().string_value + self.get_parameter('map_name').get_parameter_value().string_value + '.yaml', 'r') as f:
-        with open(self.path + self.yaml_file, 'r') as f:
-            self.yaml = yaml.load(f, Loader=yaml.FullLoader)
 
-        self.pgm_path()
         self.grid_map = OccupancyGrid()
-        self.read_map()
+        
+         
+        if (self.yaml_file.split('.')[1] == 'yaml'):
+            with open(self.path + self.yaml_file, 'r') as f:
+                self.yaml = yaml.load(f, Loader=yaml.FullLoader)
+            self.pgm_path()
+            self.read_map()
+        elif (self.yaml_file.split('.')[1] == 'map'):
+            self.map_format_reader(self.yaml_file)
 
         self.publish_map()
 
@@ -46,6 +52,36 @@ class MapPublisher(Node):
         #self.get_logger().info('tick')
         self.grid_map.header.stamp = self.get_clock().now().to_msg()
         self.map_publisher.publish(self.grid_map)
+    
+    def map_format_reader(self, map_file):
+        mf = open(self.path + map_file)
+        map_type = mf.readline().split()
+        self.grid_map.info.height = (int) (mf.readline().split()[1])
+        self.grid_map.info.width = (int) (mf.readline().split()[1]) 
+        mf.readline()
+        i = 0
+        for h in range(self.grid_map.info.height):
+            line = mf.readline().split()[0]
+            for c in line:
+                if c == '@':
+                    self.grid_map.data.append(100)
+                else:
+                    self.grid_map.data.append(0)
+
+                
+
+        self.grid_map.info.resolution = 1.0
+        self.grid_map.info.origin.position.x = 0.0
+        self.grid_map.info.origin.position.y = 0.0 
+        self.grid_map.info.origin.position.z = 0.0 
+        self.grid_map.info.origin.orientation.x = 0.0
+        self.grid_map.info.origin.orientation.y = 0.0
+        self.grid_map.info.origin.orientation.z = 0.0 #-0.707
+        self.grid_map.info.origin.orientation.w = 1.0 #0.707
+        self.grid_map.header.frame_id = 'map'
+
+            
+
 
     def read_map(self):
         #self.get_logger().info('read')
